@@ -1,0 +1,53 @@
+﻿using UnityEngine;
+using TMPro;
+
+[RequireComponent(typeof(LineRenderer))]
+public class PendulumGraphPlotter : MonoBehaviour
+{
+    public TMP_Text infoText;
+    private LineRenderer lineRenderer;
+
+    void Awake()
+    {
+        lineRenderer = GetComponent<LineRenderer>();
+    }
+
+    /// <summary>
+    /// Rysuje dane i linię regresji
+    /// </summary>
+    public void Plot(PendulumAnalyzer.PendulumResult result)
+    {
+        if (result == null) return;
+
+        // Ustaw LineRenderer
+        lineRenderer.positionCount = result.lengths.Length + 2;
+        lineRenderer.widthMultiplier = 0.02f;
+
+        // Normalizacja wykresu (żeby zmieścił się w scenie)
+        float scale = 5f; // możesz dostosować
+        float minX = Mathf.Min(result.lengths);
+        float maxX = Mathf.Max(result.lengths);
+
+        // Punkty danych (T²)
+        for (int i = 0; i < result.lengths.Length; i++)
+        {
+            Vector3 pos = new Vector3(result.lengths[i] * scale, result.timesSquared[i] * scale, 0);
+            lineRenderer.SetPosition(i, pos);
+        }
+
+        // Linia regresji (2 ostatnie punkty)
+        float yStart = result.slope * minX + result.intercept;
+        float yEnd = result.slope * maxX + result.intercept;
+
+        lineRenderer.SetPosition(result.lengths.Length, new Vector3(minX * scale, yStart * scale, 0));
+        lineRenderer.SetPosition(result.lengths.Length + 1, new Vector3(maxX * scale, yEnd * scale, 0));
+
+        // Tekst wyników
+        if (infoText != null)
+        {
+            infoText.text =
+                $"<b>Regresja:</b> T² = {result.slope:F3}·L + {result.intercept:F3}\n" +
+                $"<b>g ≈</b> {result.gravity:F3} m/s²";
+        }
+    }
+}

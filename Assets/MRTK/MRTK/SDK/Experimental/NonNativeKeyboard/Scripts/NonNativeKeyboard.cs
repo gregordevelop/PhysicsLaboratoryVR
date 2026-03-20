@@ -1,4 +1,4 @@
-// Copyright (c) Microsoft Corporation.
+﻿// Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
 //using Microsoft.MixedReality.Toolkit.Input;
@@ -334,7 +334,7 @@ namespace Microsoft.MixedReality.Toolkit.Experimental.UI
         protected void OnDisable()
         {            
             m_LastKeyboardLayout = LayoutType.Alpha;
-            Clear();
+            //Clear();
         }
 
 
@@ -447,6 +447,26 @@ namespace Microsoft.MixedReality.Toolkit.Experimental.UI
         {
             PresentKeyboard(startText);
             ActivateSpecificKeyboard(keyboardType);
+        }
+
+        public void PresentNumericKeyboard()
+        {
+            ResetClosingTime();
+            gameObject.SetActive(true);
+
+            // 🔹 Wyłącz wszystko inne
+            AlphaKeyboard?.gameObject.SetActive(false);
+            AlphaSubKeys?.gameObject.SetActive(false);
+            AlphaWebKeys?.gameObject.SetActive(false);
+            AlphaMailKeys?.gameObject.SetActive(false);
+
+            // 🔹 Włącz tylko klawiaturę numeryczną / symboli
+            SymbolKeyboard?.gameObject.SetActive(true);
+
+            OnPlacement(this, EventArgs.Empty);
+
+            // 🔹 Ustaw focus i aktywuj pole
+            InputField?.ActivateInputField();
         }
 
         #endregion Present Functions
@@ -610,28 +630,37 @@ namespace Microsoft.MixedReality.Toolkit.Experimental.UI
 
             OnKeyboardValueKeyPressed(valueKey);
 
-            // Shift value should only be applied if a shift value is present.
+            // Pobierz wartość znaku z klawisza
             if (m_IsShifted && !string.IsNullOrEmpty(valueKey.ShiftValue))
-            {
                 value = valueKey.ShiftValue;
-            }
             else
-            {
                 value = valueKey.Value;
+
+            // ✅ Jeśli klawisz nie ma żadnej wartości (np. pusty) — pomiń bez błędu
+            if (string.IsNullOrEmpty(value))
+                return;
+
+            // ✅ Filtr: tylko cyfry i kropka
+            if (!char.IsDigit(value[0]) && value != ".")
+            {
+                Debug.Log($"[Keyboard] Zablokowano znak '{value}' – tylko liczby dozwolone.");
+                return;
             }
 
             if (!m_IsCapslocked)
-            {
                 Shift(false);
-            }
 
-            m_CaretPosition = InputField.caretPosition;
-
-            InputField.text = InputField.text.Insert(m_CaretPosition, value);
-            m_CaretPosition += value.Length;
-
+            // Dopisanie znaku na końcu tekstu
+            m_CaretPosition = InputField.text.Length;
+            InputField.text += value;
+            m_CaretPosition = InputField.text.Length;
             UpdateCaretPosition(m_CaretPosition);
+
+            // 🔧 Utrzymaj focus na polu
+            InputField.ActivateInputField();
+            InputField.ForceLabelUpdate();
         }
+
 
         /// <summary>
         /// Trigger specific keyboard functionality.
@@ -769,6 +798,8 @@ namespace Microsoft.MixedReality.Toolkit.Experimental.UI
                     UpdateCaretPosition(m_CaretPosition);
                 }
             }
+            InputField.ForceLabelUpdate(); // 🔧 aktualizuj label TMP
+            InputField.ActivateInputField(); // 🔧 przywróć focus po usunięciu
         }
 
         /// <summary>

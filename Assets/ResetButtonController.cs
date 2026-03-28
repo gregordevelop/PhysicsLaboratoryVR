@@ -3,7 +3,7 @@ using UnityEngine.XR.Interaction.Toolkit;
 
 public class ResetButtonController : MonoBehaviour
 {
-    public StopwatchController stopwatchController;
+    public StopwatchControllerlight stopwatchControllerlight;
 
     private UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable interactable;
 
@@ -24,7 +24,7 @@ public class ResetButtonController : MonoBehaviour
 
     private void OnButtonPressed(SelectEnterEventArgs args)
     {
-        if (stopwatchController != null)
-            stopwatchController.ResetStopwatch();
+        if (stopwatchControllerlight != null)
+            stopwatchControllerlight.ResetStopwatch();
     }
 }

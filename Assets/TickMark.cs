@@ -1,14 +1,14 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public class RulerTicks : MonoBehaviour
 {
     [Header("Prefab kreski (tick)")]
     public GameObject tickPrefab;
 
-    [Header("Ustawienia linijki")]
-    public float physicalLength = 0.5f; // 50 cm
-    public int tickCount = 50; // co 1 cm
-    public int majorEvery = 10; // co 10 cm
+    [Header("Ustawienia linijki (wizualne)")]
+    public float physicalLength = 0.7f;   // tylko informacyjnie, nie wpływa na skalowanie
+    public int tickCount = 70;
+    public int majorEvery = 10;
 
     [Header("Kolory")]
     public Color minorColor = Color.black;
@@ -23,54 +23,59 @@ public class RulerTicks : MonoBehaviour
 
     [Header("Numerki")]
     public bool addNumbers = true;
-    public float numberYOffset = 0.5f; // <-- nowy offset w osi Z
+    public float numberYOffset = 0.005f;
 
     void Start()
     {
-        float unityLength = 1.0f; // od -0.5 do +0.5
-        float unitsPerCm = unityLength / (physicalLength * 100f); // 0.02
+        // Stała długość lokalna 1.0f → ticki zawsze od -0.5 do +0.5
+        float unityLength = 1.0f;
         float startX = -unityLength / 2f;
+        float tickSpacing = unityLength / tickCount;
+
+        Vector3 upDir = transform.up;
+        bool flipped = Vector3.Dot(upDir, Vector3.up) < 0f;
+        float ySign = flipped ? -1f : 1f;
+        float zSign = flipped ? -1f : 1f;
 
         for (int i = 0; i <= tickCount; i++)
         {
             float cmValue = i;
-            float x = startX + (cmValue * unitsPerCm);
-
+            float x = startX + (i * tickSpacing);
             bool isMajor = (i % majorEvery) == 0;
 
+            // --- Tick ---
             GameObject tick = Instantiate(tickPrefab, transform);
-            tick.transform.localPosition = new Vector3(x, tickYOffset, 0f);
+            tick.name = "Tick_" + cmValue;
+            tick.transform.localPosition = new Vector3(x, ySign * tickYOffset, 0f);
             tick.transform.localScale = new Vector3(0.001f, 0.001f, isMajor ? majorTickDepth : minorTickDepth);
 
             Renderer r = tick.GetComponent<Renderer>();
             if (r != null)
             {
-                Material mat = new Material(Shader.Find("Standard"));
+                var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
                 mat.color = isMajor ? majorColor : minorColor;
                 r.material = mat;
             }
 
-            if (isMajor && addNumbers)
+            // --- Numerki ---
+            if (isMajor && addNumbers && i != 0 && i != tickCount)
             {
                 GameObject label = new GameObject("Label_" + cmValue);
                 label.transform.SetParent(transform);
+                label.transform.localPosition = new Vector3(x, ySign * (tickYOffset + numberYOffset), zSign * 0.02f);
 
-                float zOffset = 0.5f; // Nad kresk� w osi Z
-                label.transform.localPosition = new Vector3(x, tickYOffset, zOffset);
-
-                TextMesh text = label.AddComponent<TextMesh>();
+                var text = label.AddComponent<TextMesh>();
                 text.text = cmValue.ToString("F0");
                 text.characterSize = 0.0005f;
-                text.fontSize = 100;
+                text.fontSize = 150;
                 text.anchor = TextAnchor.MiddleCenter;
                 text.alignment = TextAlignment.Center;
                 text.color = Color.black;
 
-                // Ustaw rotacj� poziomo na linijce (tekst le�y p�asko, patrzy w g�r� z przodu)
-                label.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                label.transform.localRotation = Quaternion.Euler(ySign * 90f, 0f, 0f);
             }
-
-
         }
+
+        Debug.Log($"📏 Ticki rozłożone równomiernie na długości lokalnej: {unityLength} jednostek (niezależnie od skali modelu).");
     }
 }
